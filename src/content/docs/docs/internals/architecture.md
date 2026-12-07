@@ -18,6 +18,8 @@ TypeScript backendはSNSのDB、認証、フレンド、ワールド解決と参
 ブラウザはSNSから接続先と短期チケットを取得し、Goへ直接WebSocket接続する。
 ゲストモードではGoと定義ファイルだけで起動し、SNSのセッションを必要としない。
 
+Mastodon・Misskey ログインと管理者向け認証設定の設計は [フェディバースログインと認証設定](https://github.com/ubichill/ubichill/blob/main/docs/design/fediverse-sign-in.md) を参照。二段階認証（認証アプリ・バックアップコード）は [二段階認証](https://github.com/ubichill/ubichill/blob/main/docs/design/two-factor.md) を参照。新規登録のボット対策（Turnstile・hCaptcha）は [ボット対策](https://github.com/ubichill/ubichill/blob/main/docs/design/bot-protection.md) を参照。ログインしていない人に出すサーバーの紹介と、コントロールパネルの「全般」（サーバーの情報）は [サーバーの紹介とサーバーの情報](https://github.com/ubichill/ubichill/blob/main/docs/design/server-info.md) を参照。アイコン・バナー・テーマの色・略称（「ブランディング」）と、紹介のページの OGP・sitemap は [ブランディングと、紹介のページの OGP・SEO](https://github.com/ubichill/ubichill/blob/main/docs/design/branding.md) を参照。mod なしで置けるワールドの部品（画像・文字・入口）と画像のアップロードは [ワールドの部品と画像](https://github.com/ubichill/ubichill/blob/main/docs/design/world-parts.md) を参照。その先の、動きの部品・ブラウザで作るプレハブ・mod との線引きは [mod を書かずにワールドを組み立てる](https://github.com/ubichill/ubichill/blob/main/docs/design/world-building.md) を参照。
+
 HTTPは `protocol/instance/openapi.json` からGo/TypeScriptの型を生成する。
 リアルタイム通信は `protocol/instance/asyncapi.json` と `protocol/instance/README.md` を参照。
 状態は現在メモリのみで、再起動時は初期状態へ戻る。確定更新の応答はDB保存を意味しない。
@@ -67,7 +69,7 @@ Entity == GameObject、Worker 1 つ = Component インスタンス 1 つ。
 |---|---|---|
 | `@ubichill/ecs` | 純粋 ECS（Entity / Component / System / Query） | React・DOM・Worker・Network |
 | `@ubichill/sandbox` | Worker ライフサイクル・Tick ループ・入力収集 | React |
-| `@ubichill/react` | React Hooks 群（useModWorker / useEntity 等） | — |
+| `@ubichill/react` | React Hooks 群（useModWorker 等） | — |
 | `@ubichill/sdk` | mod開発者向け公開 API（Ubi） | `@ubichill/shared` などの内部パッケージ |
 | `@ubichill/shared` | 型定義・プロトコル定義 | — |
 | `mods/*` | 各mod実装 | `@ubichill/sdk` のみ |
@@ -189,15 +191,13 @@ WASM は禁止しない。WASM は `imports` で渡した関数しか呼べな�
 
 ## パフォーマンス設計
 
-詳細は `CLAUDE.md` のパフォーマンス設計セクションを参照。
+詳細は `AGENTS.md` のパフォーマンス設計セクションを参照。
 
 | 最適化 | 場所 | 効果 |
 |---|---|---|
 | InputCollector MOUSE_MOVE デデュプ | `packages/sandbox` | フレームあたり mousemove を 1 件に集約（O(1)） |
 | rAF バインドレス arrow field | `packages/sandbox` | 毎フレームの `bind()` アロケーション排除 |
 | ECS エンティティ配列 dirty flag キャッシュ | `packages/ecs` | エンティティ変化なし時の tick を O(1) に |
-| useCursorPosition DOM 直接書き込み | `packages/react` | カーソル 60fps 更新で React re-render ゼロ |
-| useEntity shallow equality | `packages/react` | `JSON.stringify` 比較を O(k) に置き換え |
 
 ---
 

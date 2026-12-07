@@ -11,6 +11,93 @@ sidebar:
 このページは [`packages/sdk/CHANGELOG.md`](https://github.com/ubichill/ubichill/blob/main/packages/sdk/CHANGELOG.md) を `pnpm sync-docs` で取り込んだもの。直すときは本体リポジトリへ。
 :::
 
+## 4.2.0
+
+### Minor Changes
+
+- 26c5bbc: mod を書かなくてもワールドに置ける本体の部品を足す: 画像（`core:image`）・文字（`core:text`）・ほかのワールドへの入口（`core:portal`）。ワールドの背景に画像を敷けるようにする（`environment.backgroundImage`・`backgroundImageFit`）。ワールドの作者は画像をこのサーバーに上げられる（`POST /api/v1/assets`。作り直した WebP を中身のハッシュの URL で配る。1 人 200 枚・200 MB まで。マイグレーション 0045）。
+
+  mod に埋め込まれる本体の部品の一覧が増えたので、公式ワールド（弾幕）の mod danmaku を 1.0.5 に上げる。
+
+### Patch Changes
+
+- 21b6db8: `config.dataOnly` の説明を直す。設定欄（`dataFields`）を持つデータ専用の Component は、World Editor で置いて設定できる部品になる（例: 弾幕の敵 `danmaku:enemy`）。設定欄の無いもの（例: `pen:stroke`）は、これまで通り mod が spawn して持ち回るだけ。
+- Updated dependencies [a50fc27]
+- Updated dependencies [cc6767c]
+- Updated dependencies [5fba65a]
+- Updated dependencies [dabeae7]
+- Updated dependencies [251f987]
+- Updated dependencies [b33fa19]
+- Updated dependencies [8788983]
+- Updated dependencies [8806acb]
+- Updated dependencies [6b10cf8]
+- Updated dependencies [2a8df33]
+- Updated dependencies [2a8df33]
+- Updated dependencies [dccca47]
+- Updated dependencies [dccca47]
+- Updated dependencies [e3611a0]
+- Updated dependencies [64af1db]
+- Updated dependencies [b96babb]
+- Updated dependencies [b96babb]
+- Updated dependencies [026f27e]
+- Updated dependencies [dbb02d9]
+- Updated dependencies [26c5bbc]
+- Updated dependencies [396d07d]
+- Updated dependencies [1b1d1d1]
+- Updated dependencies [4ca3146]
+- Updated dependencies [15373c5]
+- Updated dependencies [15373c5]
+- Updated dependencies [15373c5]
+- Updated dependencies [15373c5]
+- Updated dependencies [15373c5]
+- Updated dependencies [15373c5]
+  - @ubichill/shared@1.18.0
+  - @ubichill/core-components@1.1.0
+
+## 4.1.6
+
+### Patch Changes
+
+- ba0ec17: `Ubi.event.define()` の `on` / `onBroadcast` で、handler の中で自分を解除すると同じイベントの次の handler が呼ばれなかったのを直す。handler の中で追加した handler は、その回では呼ばれず次から呼ばれる。同じ handler を 2 回登録したときに解除を 2 回呼ぶと、もう 1 つの登録まで消えていたのも直す。`jsx-runtime` の型の案内を、公開名の `"jsxImportSource": "ubichill"` に直す。
+- Updated dependencies [6b7e38d]
+  - @ubichill/shared@1.17.1
+
+## 4.1.5
+
+### Patch Changes
+
+- 84e07a3: mod に見た目の画像を同梱できるようにする。mod のサムネイル（`package.json` の `ubichill.thumbnail` → manifest の `thumbnail`）・Component の見た目（`config.thumbnail`）・プレハブの見た目（`prefabs/*.json` の `thumbnail`）は、どれも `assets/` 内の画像を指し、`assetIntegrity` で hash を固定する。`ubichill build` は参照先が `assets/` にあり、png・jpg・webp・avif・svg で 256 KB 以下かを確かめる。エディタは hash を確かめた画像だけを、アセット欄・Component の追加・mod 管理の一覧・作品ページに出す。
+- Updated dependencies [84e07a3]
+- Updated dependencies [0d05e59]
+  - @ubichill/shared@1.17.0
+
+## 4.1.4
+
+### Patch Changes
+
+- Updated dependencies [21923d9]
+- Updated dependencies [50a82bd]
+- Updated dependencies [fc8a52b]
+- Updated dependencies [72b1f61]
+- Updated dependencies [b3c43ad]
+- Updated dependencies [6e3ee64]
+- Updated dependencies [5365069]
+- Updated dependencies [8f0912b]
+- Updated dependencies [88cd7db]
+- Updated dependencies [6317b11]
+  - @ubichill/shared@1.16.0
+
+## 4.1.3
+
+### Patch Changes
+
+- Updated dependencies [be9da67]
+- Updated dependencies [86a3e4f]
+- Updated dependencies [f8c52bb]
+- Updated dependencies [2a500f2]
+- Updated dependencies [833415f]
+  - @ubichill/shared@1.15.0
+
 ## 4.1.2
 
 ### Patch Changes
