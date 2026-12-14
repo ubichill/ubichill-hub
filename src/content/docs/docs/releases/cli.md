@@ -11,6 +11,145 @@ sidebar:
 このページは [`packages/cli/CHANGELOG.md`](https://github.com/ubichill/ubichill/blob/main/packages/cli/CHANGELOG.md) を `pnpm sync-docs` で取り込んだもの。直すときは本体リポジトリへ。
 :::
 
+## 1.5.0
+
+### Minor Changes
+
+- 3e84c47: `ubichill init mod` の雛形に、AI エージェント向けの skill `ubichill-mod` を入れる。Codex が読む `.agents/skills/` と Claude Code が読む `.claude/skills/` に同じ中身で置く。Worker の中でできないこと（DOM・`fetch`・`eval`・CORS）、`Ubi.state` での共有と保存、権限、公開した版を変えない決まりを書き、API はインストールした `ubichill` の README と型を正とするよう案内する。
+- 8788983: `ubichill init mod|world` の雛形に、GitHub Pages へ公開するワークフロー（`.github/workflows/pages.yml`）と README を足す。mod はビルド（公開済みの版の履歴を引き継ぐ）→ 署名 → 署名の検査 → 前の版を残して `gh-pages` に足す → 配置を確かめてカタログに登録、ワールドは署名して書き出し → 検査 → 配置。Action は commit の SHA で固定し、署名の鍵は Secret `UBICHILL_CREDENTIALS`、公開先は既定で `https://<owner>.github.io/<repo>`（リポジトリの変数 `UBICHILL_PUBLIC_URL` で変えられる）。mod の雛形の Component は `ui:render` を宣言し、最初のビルドで capability の注意が出ないようにする。
+
+  `publish` に `--require-registration` を足す。ユーザーページ・カタログに登録できない作品があれば終了コード 2 で終わる（既定は今までどおり警告だけで 0）。雛形のワークフローはこれを使い、署名の鍵は使うステップにだけ渡し、`npm ci --ignore-scripts`・`persist-credentials: false`・書く権限はジョブだけにする。
+
+- 2a8df33: Entity に表示名（`name`、日本語も可・50 文字まで）を足す。参照は今まで通り `id` で行う。置いたプレハブの親は、`prefab-<乱数>` ではなくプレハブの名前の id（`pen-set`、2 つ目から `pen-set-2`）と、プレハブの `name` の表示名になる（`ubichill prefab add` も同じ）。
+- 26c5bbc: mod を書かなくてもワールドに置ける本体の部品を足す: 画像（`core:image`）・文字（`core:text`）・ほかのワールドへの入口（`core:portal`）。ワールドの背景に画像を敷けるようにする（`environment.backgroundImage`・`backgroundImageFit`）。ワールドの作者は画像をこのサーバーに上げられる（`POST /api/v1/assets`。作り直した WebP を中身のハッシュの URL で配る。1 人 200 枚・200 MB まで。マイグレーション 0045）。
+
+  mod に埋め込まれる本体の部品の一覧が増えたので、公式ワールド（弾幕）の mod danmaku を 1.0.5 に上げる。
+
+- 4ca3146: ワールドの公開（作者の署名付き）にサムネイルを必要にする。World Editor の公開・`ubichill publish`・本体の保存（署名付き）が、サムネイルの無いワールドを断る（下書きと署名の無い保存には求めない。shared の `worldPublishProblem`）。公式ワールド（Ubichill Home・弾幕・WASM デモ）にサムネイルを付ける。入口（`core:portal`）は、行き先のワールドのサムネイルを丸い窓に出し、上に名前を出す。
+
+### Patch Changes
+
+- dabeae7: 公開環境の追加に気付けて、取り消しやすくする（#184）。CLI・CI を公開環境として足す承認（`POST /api/v1/cli-auth/requests/:id/approve`）は、直近の本人確認（パスワードを 10 分以内に確かめた、パスワードの無い人は 10 分以内にログインした）を求め、足りなければ 403 `reauth-required` で断る。ブラウザで公開するときの自動の登録はこれまでどおり確認を出さない。ログイン方法の追加・解除（フェディバースの連携の開始 `POST /api/auth/fediverse/start` の `intent: 'link'`・`DELETE /api/v1/users/me/login-methods/:id`・メールアドレスとパスワードの追加 `POST /api/v1/users/me/email`・`/me/email/verify`）も直近の本人確認を求め（奪った古いセッションで攻撃者のログイン手段を足させない）、足したときのパスワードの確認の時刻はセッションのログインの時刻にする。追加の通知メールに種類・名前・鍵の指紋と、その環境を目立たせた設定の画面（`/settings/publishing?environment=<id>`）へのリンクを載せる。公開環境の名前（`PublishingEnvironmentNameSchema`）は U+2028・U+2029 も受け付けない。shared に `signingKeyFingerprint`・`publishingEnvironmentKindLabel`・`publishingEnvironmentSettingsPath` を足す。`ubichill login` と `ubichill ci create` は、承認画面と見比べる鍵の指紋を出す。
+- 56ffd61: `ubichill dev` の world.html で、mod を自分のサーバーの `/mods` から読むとき `Ubi.assets` が `ASSET_INVALID_PATH` で失敗していたのを直す。部屋の読み込み画面に、行き先のワールドのサムネイルを先に出す。
+- 026f27e: 画面・エラー・`ubichill dev` の出力・文書で「部屋」と「インスタンス」が混ざっていたのを「インスタンス」にそろえる（型の `Instance` の読み）。入れないインスタンスの呼び方は「プライベートインスタンス」にそろえる。用語集 `GLOSSARY.md` を足す。連合のプロトコルの `rooms`・部屋の住所の形は変えない。
+- 396d07d: ワールドを読む側（部屋・サーバー・ほかのサーバーのワールドを読むとき）は、この版が知らない本体の部品（`core:*`）と、本体の部品の知らない項目を断らずに残し、使わないようにする。新しい ubichill で部品を足しても、ワールドがこの版以降のサーバーで開けなくなることはない。書く側は今まで通り確かめる。エディタは確認の一覧に出し、`ubichill publish` は公開を止め、`ubichill dev` は警告を出す。部屋では、表示されない部品があることをコンソールに出す。core-components に、知らない項目を捨てて読む `readCoreData`・`readCoreComponentData` と、書く側で使う `unknownCoreComponentKeys` を足す。
+- Updated dependencies [a50fc27]
+- Updated dependencies [cc6767c]
+- Updated dependencies [5fba65a]
+- Updated dependencies [dabeae7]
+- Updated dependencies [21b6db8]
+- Updated dependencies [251f987]
+- Updated dependencies [b33fa19]
+- Updated dependencies [8788983]
+- Updated dependencies [8806acb]
+- Updated dependencies [6b10cf8]
+- Updated dependencies [2a8df33]
+- Updated dependencies [2a8df33]
+- Updated dependencies [dccca47]
+- Updated dependencies [dccca47]
+- Updated dependencies [e3611a0]
+- Updated dependencies [64af1db]
+- Updated dependencies [b96babb]
+- Updated dependencies [b96babb]
+- Updated dependencies [026f27e]
+- Updated dependencies [dbb02d9]
+- Updated dependencies [26c5bbc]
+- Updated dependencies [396d07d]
+- Updated dependencies [1b1d1d1]
+- Updated dependencies [4ca3146]
+- Updated dependencies [15373c5]
+- Updated dependencies [15373c5]
+- Updated dependencies [15373c5]
+- Updated dependencies [15373c5]
+- Updated dependencies [15373c5]
+- Updated dependencies [15373c5]
+  - @ubichill/shared@1.18.0
+  - @ubichill/loader@1.4.3
+
+## 1.4.1
+
+### Patch Changes
+
+- ba0ec17: `ubichill build` と `ubichill verify` の検査を厳しくする。
+
+  - `build` は `package.json` の `version` を x.y.z に限る（Host が受け付けない `1.0.0-beta.1` や、出力先の外に書き出す `../` を含む版で止める）。`index.json` の版の履歴は SemVer の順に並べる。
+  - `export const config` をテンプレート文字列・定数・スプレッドなどで書いて静的に読めないときは、capabilities・dataFields などの宣言を取り込めないことを警告する（これまでは黙って落としていた）。文字列の `\x`・`\u`・数字・行の継続のエスケープは誤訳せず読めないものとして扱い、`\b`・`\f`・`\v` は JS と同じ文字に読む。
+  - `verify` は、`lock.json` の無い版のディレクトリと、版のディレクトリが 1 つも無い出力を不合格にする（`build` は常に `lock.json` を書く）。
+
+- ba0ec17: `ubichill init mod` の雛形に `src/env.d.ts`（Worker のグローバルの `Ubi` の型の宣言）を置き、`Ubi` を使うと `npm run build` の型チェックで落ちていたのを直す。`ubichill login` は Windows では `cmd` を通さず `explorer.exe` でブラウザを開き（URL の `&` で state が落ちていた）、サーバーが返す承認画面の URL はログイン先と同じオリジンの http(s) だけを開く（ログイン先が localhost なら、localhost の別のポートも開く）。
+- ba0ec17: `ubichill dev` の画面（world.html）で、mod の不正な値 1 つで画面全体が止まらないようにする。
+
+  - lock の `capabilities` に `constructor` などがあっても権限の判定が例外にならない
+  - 型に合わない VNode（`props: null`・数値の `children`・深すぎる入れ子）でも、その mod の UI だけを空にして診断を出す
+  - 初期化に失敗した Worker が入力のイベントを溜め続けない。後から起動した Worker に過去の入力を渡さない
+  - Shadow DOM の中の入力欄で、入力中の文字・日本語の変換を古い VNode で戻さない。`textarea`・`select` にも値を入れる
+  - mod の UI の画像は https（同じオリジンの http）・相対 URL・`data:image/` だけにし、参照元を送らない。`referrerpolicy` は mod に決めさせない
+
+- ba0ec17: mod の取得と実行に上限を付ける（`ubichill dev` の画面と、lock を読む CLI の処理）。
+
+  - mod の取得は manifest 1MiB・署名 64KiB・Worker 32MiB、時間は manifest と署名 15 秒・Worker 60 秒まで。超えた応答は読むのをやめる
+  - lock の `version` は `x.y.z`、`workerUrl` は版のディレクトリの中の相対パス（`..`・絶対パス・`\`・`%`・クエリは不可）、`baseUrl` は http(s) でクエリ・フラグメント・認証情報なし。http の `baseUrl` は開発用の Host が自分のオリジンとして許すときだけ取りに行く
+  - mod から Host へのコマンドは 1 tick 512 件まで、`Ubi.event.emit` の data はおよそ 64KiB まで。超えた分は捨てて診断を 1 回出す
+  - 拒否の診断に mod が送ったコマンド名を入れない（名前を変えて診断の抑制を外させない）
+
+- Updated dependencies [6b7e38d]
+  - @ubichill/shared@1.17.1
+  - @ubichill/loader@1.4.2
+
+## 1.4.0
+
+### Minor Changes
+
+- 355c29d: mod に説明を書けるようにする。`package.json` の `ubichill.description`（500 文字まで。文字列でない・長すぎる説明は `ubichill build` で止める）を manifest の `description` に入れ、エディタの mod 管理の一覧と作品ページに出す。npm の `description` は読まない（名前が無いときに名前として使ってきたため、既存の mod の manifest は変わらない）。
+- 84e07a3: mod に見た目の画像を同梱できるようにする。mod のサムネイル（`package.json` の `ubichill.thumbnail` → manifest の `thumbnail`）・Component の見た目（`config.thumbnail`）・プレハブの見た目（`prefabs/*.json` の `thumbnail`）は、どれも `assets/` 内の画像を指し、`assetIntegrity` で hash を固定する。`ubichill build` は参照先が `assets/` にあり、png・jpg・webp・avif・svg で 256 KB 以下かを確かめる。エディタは hash を確かめた画像だけを、アセット欄・Component の追加・mod 管理の一覧・作品ページに出す。
+- 0d05e59: mod と ubichill の版を固定する。エディタは `latest` を書かず、既存の `latest` は保存時に lock の版へ固定する。`ubichill install world.yaml` は版を書いていない依存の最新版を取って world.yaml に固定し（以後の install では変えない。上げるのは `update`）、`update` も `latest` を版に書き換える。書き換えるのは版の行と `spec.requires` だけで、ほかの整形とコメントは変えない。ワールドは ubichill の版（`spec.requires.protocol`）を固定し、エディタの mod 管理の一覧で mod と同じく上げられる。古い版に固定したワールドはそのまま動かし、Host より新しい版のワールドだけ入る前とエディタで知らせる。Host のイメージは公開済みの mod の版を戻してからビルドし、一度公開した版を配り続ける。
+
+### Patch Changes
+
+- 9124fa9: README とコマンドの一覧の説明を、今のコマンド（init・search・prefab・作者参照の install など）に合わせる。
+- 98a161e: `ubichill publish --public-url` は、公開済みの版を確かめるときに公開先が一時的なエラー（5xx・通信の失敗）を返したら、間をおいて 3 回までやり直す。GitHub Pages が反映中に返す 503 で公開が止まらないようにする。
+- d5af9f4: `ubichill dev` の画面（world.html）に、Unity の Console のようなコンソールを付ける。読み込めなかった mod・mod のログ（`Ubi.log`・Worker の console・例外）・dev サーバーのビルドと参照の問題をコンソールに溜め、エラー・警告があるときだけ画面の下の端に最後の 1 件と件数を出す。左下に浮かせていた診断の表示はやめる。右上の dev の札のボタンからも開ける。
+- f44d751: `ubichill publish <mods> --check-public` は、出力の一覧（`index.json`）に載っている mod だけを確かめてユーザーページに登録し、載っていない mod の登録を消す（配布物は残す）。登録の取り消し（`DELETE /api/v1/users/me/external-works`）は、登録と同じく CI の API トークンでもできる。
+- Updated dependencies [84e07a3]
+- Updated dependencies [0d05e59]
+  - @ubichill/shared@1.17.0
+  - @ubichill/loader@1.4.1
+
+## 1.3.0
+
+### Minor Changes
+
+- 21923d9: 作者参照から分散配布の mod package を取得・追加できるようにし、作者固定の lock v2、package 内プレハブの配置・差分更新・Unpack、標準 Component の表示、作成用 CLI と作品ページ・検索を追加する。既存 lock を保存時に維持し、依存更新の失敗で YAML と lock が食い違わないようにする。DB は配布物や版履歴を保存せず、作者と mod ID ごとの登録ポインタを使う。
+
+  エディタで更新先を取得できなかった場合は、古い lock で補わず変更を取りやめ、以前の依存と lock を維持する。
+
+### Patch Changes
+
+- Updated dependencies [21923d9]
+- Updated dependencies [50a82bd]
+- Updated dependencies [fc8a52b]
+- Updated dependencies [72b1f61]
+- Updated dependencies [b3c43ad]
+- Updated dependencies [6e3ee64]
+- Updated dependencies [5365069]
+- Updated dependencies [8f0912b]
+- Updated dependencies [88cd7db]
+- Updated dependencies [6317b11]
+  - @ubichill/shared@1.16.0
+  - @ubichill/loader@1.4.0
+
+## 1.2.1
+
+### Patch Changes
+
+- Updated dependencies [be9da67]
+- Updated dependencies [86a3e4f]
+- Updated dependencies [f8c52bb]
+- Updated dependencies [2a500f2]
+- Updated dependencies [833415f]
+  - @ubichill/shared@1.15.0
+  - @ubichill/loader@1.3.9
+
 ## 1.2.0
 
 ### Patch Changes
