@@ -11,11 +11,11 @@ sidebar:
 このページは [`docs/CAPABILITIES.md`](https://github.com/ubichill/ubichill/blob/main/docs/CAPABILITIES.md) を `pnpm sync-docs` で取り込んだもの。直すときは本体リポジトリへ。
 :::
 
-mod は必要な権限を `mod.json` の `capabilities` で宣言する（ビルド時に静的解析で自動補完もされる）。
+mod の権限は、使う SDK API から `ubichill build` が静的解析で検出し、Worker ファイルの `export const config` の `capabilities` で補える。
 宣言していない権限のコマンドは **default-deny** で拒否される。ここは唯一の定義元
 [`packages/shared/src/mod/capability.ts`](https://github.com/ubichill/ubichill/blob/main/packages/shared/src/mod/capability.ts) から生成している。
 
-- 定義済み capability: **13** 件（🟢 5 / 🟡 6 / 🔴 2）
+- 定義済み capability: **16** 件（🟢 8 / 🟡 6 / 🔴 2）
 - 未知の権限は安全側に倒して **dangerous** として扱われる（承認必須）。
 
 ## 危険度ティア
@@ -59,7 +59,10 @@ mod は必要な権限を `mod.json` の `capabilities` で宣言する（ビル
 | `scene:read` | シーンの読み取り | `Ubi.entity.get / query, Ubi.state 読み取り` | ワールド内のオブジェクト情報を読み取る | `SCENE_GET_ENTITY`<br>`SCENE_QUERY_ENTITIES` |
 | `ui:toast` | 通知の表示 | `Ubi.ui.showToast` | 画面に一時的な通知（トースト）を表示する | `UI_SHOW_TOAST` |
 | `ui:render` | UI の描画 | `Ubi.ui.render / export default` | 自身の UI をワールド内に描画する | `UI_RENDER` |
+| `surface:draw` | 描く面 | `Ubi.surface.*` | 自分の枠の中に、2D・WebGL で絵を描く。mod には、動きを減らす設定か・画面の倍率（2 まで）・タブが見えているかが分かる | `SURFACE_OPEN` |
 | `asset:read` | 同梱アセットの読み込み | `Ubi.asset.*` | mod に同梱された WASM・データファイルを読み込む | `ASSET_LOAD` |
+| `feed:read` | フィードの読み取り | `Ubi.feed.read` | 本体が配る公開の情報（にぎわっているインスタンスなど）を読む | `FEED_READ` |
+| `portal:travel` | ほかのインスタンスへの案内 | `Ubi.portal.open` | ほかのインスタンスへ移るかを尋ねる（移るのは、本体の確かめる画面であなたが選んだときだけ） | `PORTAL_TRAVEL` |
 | `event:emit` | ワールド内イベント送信 | `Ubi.event.emit` | 同じワールド内の他コンポーネントへイベントを送る | `EVENT_EMIT` |
 
 ### sensitive（要注意）
@@ -90,7 +93,7 @@ SDK（mod）と Host（本体）は独立して更新されるため、初期化
 名乗り合い、非互換を検出して警告する（詳細は
 [`packages/shared/src/mod/protocol.ts`](https://github.com/ubichill/ubichill/blob/main/packages/shared/src/mod/protocol.ts)）。
 
-- 現在の `PROTOCOL_VERSION`: **6**
+- 現在の `PROTOCOL_VERSION`: **9**
 - 互換可能な最小バージョン `MIN_COMPATIBLE_PROTOCOL_VERSION`: **0**
 
 進化ルール（後方互換の生命線）:
@@ -101,3 +104,8 @@ SDK（mod）と Host（本体）は独立して更新されるため、初期化
 
 加算的進化である限り「古い mod × 新しい Host」は常に動作する。危険なのは「mod が Host より新しい」場合のみで、
 このとき Host は未対応コマンドを持たない恐れがあるため `degraded` として開発者に警告する。
+
+作者参照による mod の固定には別の形式番号 `lockVersion: 2` を使う。
+Worker と Host の RPC の名前・ペイロードは変わらないため、この追加で `PROTOCOL_VERSION` は変更しない。
+通常の本体・URL依存は作者を自動付与せず lock v1 のまま使える。作者参照を明示して追加した依存は lock v2 となり、
+旧 Host が読む `mods` は空にして、その形式を理解しない Host での実行を拒否する。
